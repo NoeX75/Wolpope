@@ -1,16 +1,33 @@
 # Wolpope
-Wolpope is a modern wallpaper manager for Windows. Automatically change your desktop and lock screen backgrounds using tags from Wallhaven.
+
+Wolpope is a modern wallpaper manager for Windows with multi-monitor and lock screen support, powered by Wallhaven and local image folders.
+
 ### Dashboard & Controls
-Easily monitor your current desktop and lock screen wallpapers. Pause the slideshow, skip to the next image, or quickly add a wallpaper to your favorites right from the home screen.
 
-<img width="1350" height="759" alt="image" src="https://github.com/user-attachments/assets/4e1d019c-c84a-4f25-945a-0cd7f7e61985" />
+Monitor current wallpapers across your displays and lock screen, pin images, step back through history, toggle Day/Night tones, pause the slideshow, or add favorites from the home screen.
 
-### Settings & Tag Filtering
-Fine-tune the app behavior: set exact times or intervals for wallpaper changes, enable "Game Mode" to pause during fullscreen apps, and pick your favorite Wallhaven categories to tailor your feed.
+![Dashboard](screenshots/dashboard.png)
 
-<img width="1350" height="759" alt="image" src="https://github.com/user-attachments/assets/fbd5b7e5-a522-42dd-b93f-296bbb0edfaf" />
+### Built-in Wallhaven Browser
+
+Search Wallhaven directly inside the app with display resolution matching, purity filters, quick page navigation, and hover actions to apply or save to favorites.
+
+![Browse Wallhaven](screenshots/browser.png)
 
 ### Favorites Gallery
-Keep track of the best wallpapers. Manage your collection and set a custom percentage chance for your favorite images to reappear during the random shuffle.
 
-<img width="1350" height="759" alt="image" src="https://github.com/user-attachments/assets/ee1fb491-df3f-4220-8885-2e6557625f88" />
+Organize saved wallpapers, import local images via drag and drop, apply any wallpaper directly, and set how often favorites appear during shuffle.
+
+![Favorites](screenshots/favorites.png)
+
+### Settings & Tag Filtering
+
+Customize profiles, per-monitor display filters, Windows accent color sync, fit modes, Day/Night tone, schedules, global hotkeys, source folders, Wallhaven categories/purity/API key, startup rules, and backups.
+
+![Settings - Profiles, Appearance & Displays](screenshots/settings_1.png)
+
+![Settings - Tone, Schedule & Rotation](screenshots/settings_2.png)
+
+![Settings - Preview Quality, Hotkeys & Source](screenshots/settings_3.png)
+
+![Settings - API Key, Startup & Backup](screenshots/settings_4.png)

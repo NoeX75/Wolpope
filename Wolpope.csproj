@@ -9,6 +9,9 @@
     <RootNamespace>Wolpope</RootNamespace>
     <AssemblyName>Wolpope</AssemblyName>
     <ApplicationIcon>Assets\logo.ico</ApplicationIcon>
+    <Version>0.9.7</Version>
+    <StartupObject>Wolpope.Program</StartupObject>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -18,15 +21,13 @@
 
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 
-  <!-- Встраиваем лого как WPF Resource для Image.Source и Window.Icon -->
+  <!-- Встраиваем ресурсы для WPF (XAML Image/Icon) и системного трея -->
   <ItemGroup>
     <Resource Include="Assets\logo.jpg" />
-  </ItemGroup>
-
-  <!-- Встраиваем ICO как ресурс для системного трея -->
-  <ItemGroup>
+    <Resource Include="Assets\logo.ico" />
     <EmbeddedResource Include="Assets\logo.ico" />
   </ItemGroup>
 

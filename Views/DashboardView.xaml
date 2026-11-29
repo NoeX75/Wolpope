@@ -1,47 +1,115 @@
 <UserControl x:Class="Wolpope.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="{StaticResource SurfaceBrush}">
-    <Border Padding="32">
+             xmlns:helpers="clr-namespace:Wolpope.UI.Helpers"
+             Background="{DynamicResource SurfaceBrush}"
+             RenderOptions.EdgeMode="Unspecified"
+             RenderOptions.BitmapScalingMode="HighQuality"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True">
+    <Border Padding="28,24">
         <DockPanel>
-
-
-            <!-- Нижняя панель управления -->
-            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,24,0,0">
-                <Grid Width="160" Height="70" Margin="0,0,16,0">
+            <!-- ════════════ 1. НИЖНЯЯ ПАНЕЛЬ УПРАВЛЕНИЯ (PLAYER BAR) ════════════ -->
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush_}" BorderThickness="1" CornerRadius="18" Padding="24,14" Margin="0,20,0,0">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    
-                    <Grid Grid.Column="0" Width="70" Height="70" Margin="0,0,16,0">
-                        <Ellipse Stroke="{StaticResource CardBrush}" StrokeThickness="6" />
-                        <Button Style="{StaticResource PlayPauseBtnStyle}" Command="{Binding StartCommand}" 
-                                Content="▶" Visibility="{Binding IsRunning, Converter={StaticResource InvBoolToVis}}"/>
-                        <Button Style="{StaticResource PlayPauseBtnStyle}" Command="{Binding StopCommand}" 
-                                Content="⏸" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"/>
-                    </Grid>
-                    
-                    <Grid Grid.Column="1" Width="70" Height="70">
-                        <Ellipse Stroke="{StaticResource CardBrush}" StrokeThickness="6" />
-                        <Button Style="{StaticResource PlayPauseBtnStyle}" Command="{Binding SkipCommand}" 
-                                Content="⏭" ToolTip="Next Wallpaper"/>
-                    </Grid>
-                </Grid>
-                
-                <StackPanel VerticalAlignment="Center" Margin="8,0" Width="250">
-                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding TimeProgress}" Width="250" Margin="0,0,0,4" Style="{StaticResource DarkProgressBarStyle}"/>
-                    <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="{StaticResource SubtextBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}"/>
-                </StackPanel>
-            </StackPanel>
 
-            <!-- Вкладки экранов (мониторы / лок скрин) -->
-            <ListBox ItemsSource="{Binding PreviewTabs}" SelectedItem="{Binding SelectedPreviewTab, Mode=TwoWay}" 
-                     Background="Transparent" BorderThickness="0" Margin="0,0,0,16"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <!-- Кнопки управления: Previous, Start/Pause и Skip (сдвинуты на 4px вверх и влево) -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="-4,-4,0,0">
+                        <!-- Previous button -->
+                        <Button Style="{StaticResource PlayPauseBtnStyle}" Command="{Binding PreviousCommand}" ToolTip="Previous Wallpaper" Margin="0,0,10,0">
+                            <Viewbox Width="20" Height="20">
+                                <Path Data="{StaticResource GeoPrevious}" Fill="{DynamicResource TextBrush}"/>
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Кнопка Start/Pause -->
+                        <Grid Margin="0,0,10,0">
+                            <!-- Play button -->
+                            <Button Style="{StaticResource PlayPauseBtnStyle}" Command="{Binding StartCommand}" 
+                                    Visibility="{Binding IsRunning, Converter={StaticResource InvBoolToVis}}"
+                                    ToolTip="Start Slideshow">
+                                <Viewbox Width="20" Height="20">
+                                    <Path Data="{StaticResource GeoPlay}" Fill="{DynamicResource TextBrush}"/>
+                                </Viewbox>
+                            </Button>
+
+                            <!-- Pause button -->
+                            <Button Style="{StaticResource PlayPauseBtnStyle}" Command="{Binding StopCommand}" 
+                                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}"
+                                    ToolTip="Pause">
+                                <Viewbox Width="20" Height="20">
+                                    <Path Data="{StaticResource GeoPause}" Fill="{DynamicResource TextBrush}"/>
+                                </Viewbox>
+                            </Button>
+                        </Grid>
+
+                        <!-- Next / Skip button -->
+                        <Button Style="{StaticResource PlayPauseBtnStyle}" Command="{Binding SkipCommand}" ToolTip="Next Wallpaper">
+                            <Viewbox Width="20" Height="20">
+                                <Path Data="{StaticResource GeoSkip}" Fill="{DynamicResource TextBrush}"/>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Центральная часть: Статус и прогресс -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="24,0">
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock Text="{Binding StatusText}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}"/>
+                            <TextBlock Text="{Binding CountdownText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource SubtextBrush}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding TimeProgress}" Style="{StaticResource DarkProgressBarStyle}"/>
+                    </StackPanel>
+
+                    <!-- Правая часть: кнопка избранного и дизлайка (сдвинуты на 4px вверх и влево) -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="-4,-4,0,0">
+                        <ToggleButton Style="{StaticResource HeartToggleStyle}"
+                                      IsChecked="{Binding IsCurrentWallpaperFavorite, Mode=TwoWay}"
+                                      Command="{Binding AddToFavoritesCommand}"
+                                      ToolTip="Add to Favorites"
+                                      Margin="0,0,10,0"/>
+
+                        <ToggleButton Style="{StaticResource DislikedToggleStyle}"
+                                      IsChecked="{Binding IsCurrentWallpaperDisliked, Mode=TwoWay}"
+                                      Command="{Binding ToggleDislikedWallpaperCommand}"
+                                      ToolTip="Hide and skip (Dislike)"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ════════════ 2. ВКЛАДКИ ЭКРАНОВ И ПЕРЕКЛЮЧАТЕЛЬ ПРОФИЛЯ ════════════ -->
+            <DockPanel DockPanel.Dock="Top" Margin="24,2,0,14" ClipToBounds="False">
+                <!-- Быстрый выбор профиля, тон День/Ночь и компактная кнопка браузера Wallhaven -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <TextBlock Text="{Binding EffectiveToneSummary}" Foreground="{DynamicResource SubtextBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox ItemsSource="{Binding ProfileNames}"
+                              SelectedItem="{Binding ActiveProfileName, Mode=TwoWay}"
+                              MinWidth="128" Padding="10,6" FontSize="12"
+                              ToolTip="Active Wallpaper Profile"/>
+                    <Button Command="{Binding OpenWallhavenBrowserCommand}"
+                            Style="{StaticResource MenuButtonStyle}"
+                            Width="32" Height="32" Padding="0" Margin="8,0,0,0"
+                            ToolTip="Browse Wallhaven">
+                        <Path Data="{StaticResource GeoSearch}" Fill="{DynamicResource SubtextBrush}" Width="14" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Button>
+                </StackPanel>
+
+                <!-- Переключатель мониторов -->
+                <ListBox ItemsSource="{Binding PreviewTabs}" SelectedItem="{Binding SelectedPreviewTab, Mode=TwoWay}" 
+                         Background="Transparent" BorderThickness="0" Padding="0,4,0,4" ClipToBounds="False">
+                <ListBox.Template>
+                    <ControlTemplate TargetType="ListBox">
+                        <ItemsPresenter ClipToBounds="False"/>
+                    </ControlTemplate>
+                </ListBox.Template>
                 <ListBox.Style>
                     <Style TargetType="ListBox">
                         <Setter Property="Visibility" Value="Visible"/>
+                        <Setter Property="ClipToBounds" Value="False"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsPreviewSwitcherVisible}" Value="False">
                                 <Setter Property="Visibility" Value="Collapsed"/>
@@ -51,25 +119,96 @@
                 </ListBox.Style>
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Horizontal" />
+                        <WrapPanel Orientation="Horizontal" ClipToBounds="False"/>
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem">
+                        <Setter Property="RenderOptions.EdgeMode" Value="Unspecified"/>
+                        <Setter Property="UseLayoutRounding" Value="True"/>
+                        <Setter Property="SnapsToDevicePixels" Value="True"/>
+                        <Setter Property="ClipToBounds" Value="False"/>
+                        <Setter Property="Margin" Value="10,8,14,8"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
-                                    <Border x:Name="Bd" Background="{StaticResource CardBrush}" CornerRadius="8" Padding="12,6" Margin="0,0,8,0" Cursor="Hand" BorderThickness="1" BorderBrush="Transparent">
-                                        <TextBlock x:Name="Txt" Text="{Binding Title}" Foreground="{StaticResource SubtextBrush}" FontWeight="SemiBold"/>
-                                    </Border>
+                                    <Grid x:Name="TabGrid" ClipToBounds="False" RenderTransformOrigin="0.5,0.5"
+                                          Background="Transparent"
+                                          helpers:CursorGlowHelper.AttachGlow="True"
+                                          helpers:CursorGlowHelper.GlowRadius="70">
+                                        <Grid.RenderTransform>
+                                            <ScaleTransform x:Name="TabScale" ScaleX="1.0" ScaleY="1.0"/>
+                                        </Grid.RenderTransform>
+
+                                        <!-- Основная форма кнопки со скруглением -->
+                                        <Border x:Name="Bd" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush_}" BorderThickness="1" CornerRadius="14" Cursor="Hand" SnapsToDevicePixels="False" UseLayoutRounding="False"/>
+
+                                        <!-- Подсветка (динамически следует за курсором, повторяет точную форму и размеры кнопки) -->
+                                        <Border x:Name="GlowOverlay" CornerRadius="14" Opacity="0" IsHitTestVisible="False" SnapsToDevicePixels="False" UseLayoutRounding="False"/>
+
+                                        <!-- Контент вкладки с отступами -->
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,9" IsHitTestVisible="False">
+                                            <!-- Заготовка под иконку монитора / экрана -->
+                                            <Border CornerRadius="8" Width="26" Height="26" Background="{DynamicResource IconBoxBgBrush}" BorderBrush="{DynamicResource IconBoxBorderBrush}" BorderThickness="1" Margin="0,0,8,0">
+                                                <Viewbox Width="13" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                    <Path Data="{StaticResource GeoMonitor}" Fill="{DynamicResource TextBrush}"/>
+                                                </Viewbox>
+                                            </Border>
+                                            <TextBlock x:Name="Txt" Text="{Binding Title}" Foreground="{DynamicResource SubtextBrush}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center"/>
+                                            <Viewbox Width="12" Height="12" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                     Visibility="{Binding IsPinned, Converter={StaticResource BoolToVis}}">
+                                                <Path Data="{StaticResource GeoPin}" Fill="{DynamicResource AccentBrush}"/>
+                                            </Viewbox>
+                                        </StackPanel>
+                                    </Grid>
+
                                     <ControlTemplate.Triggers>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardBrush}"/>
-                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-                                            <Setter TargetName="Txt" Property="Foreground" Value="White"/>
-                                        </Trigger>
+                                        <!-- Наведение курсора: плавное увеличение на 5% (Scale 1.05) -->
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard x:Name="HoverOn">
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="GlowOverlay" Storyboard.TargetProperty="Opacity" To="1.0" Duration="0:0:0.18"/>
+                                                        <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleX" To="1.05" Duration="0:0:0.18"/>
+                                                        <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleY" To="1.05" Duration="0:0:0.18"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard x:Name="HoverOff">
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="GlowOverlay" Storyboard.TargetProperty="Opacity" To="0.0" Duration="0:0:0.2"/>
+                                                        <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleX" To="1.0" Duration="0:0:0.18"/>
+                                                        <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleY" To="1.0" Duration="0:0:0.18"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderLightBrush}"/>
+                                            <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                                        </Trigger>
+
+                                        <!-- Выбранная вкладка: активная подсветка и масштаб +8% -->
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard x:Name="SelOn">
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleX" To="1.08" Duration="0:0:0.18"/>
+                                                        <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleY" To="1.08" Duration="0:0:0.18"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard x:Name="SelOff">
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleX" To="1.0" Duration="0:0:0.18"/>
+                                                        <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleY" To="1.0" Duration="0:0:0.18"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardActiveBrush}"/>
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                            <Setter TargetName="Bd" Property="BorderThickness" Value="1.5"/>
+                                            <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TextBrush}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -78,35 +217,145 @@
                     </Style>
                 </ListBox.ItemContainerStyle>
             </ListBox>
+            </DockPanel>
 
-            <!-- Превью обоев -->
-            <Border CornerRadius="20" Background="{StaticResource CardBrush}" ClipToBounds="True">
-                <Grid>
-                    <TextBlock Text="Your current wallpaper will appear here" 
-                               Foreground="{StaticResource SubtextBrush}" 
-                               HorizontalAlignment="Center" VerticalAlignment="Center" 
-                               FontStyle="Italic" FontSize="16">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding CurrentWallpaperPath}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding CurrentWallpaperPath}" Value="">
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <Image Source="{Binding CurrentWallpaperPath}" Stretch="UniformToFill"/>
-                    <ToggleButton Content="❤" HorizontalAlignment="Right" VerticalAlignment="Top" 
-                                  IsChecked="{Binding IsCurrentWallpaperFavorite, Mode=TwoWay}"
-                                  Command="{Binding AddToFavoritesCommand}"
-                                  Margin="16" Height="40" Width="40" Style="{StaticResource HeartToggleStyle}" />
-                </Grid>
-            </Border>
+            <!-- ════════════ 3. ЦЕНТРАЛЬНАЯ КАРТИНКА ПРЕДПРОСМОТРА ════════════ -->
+            <!-- Окно со скруглениями динамически подстраивает пропорции под обои без пустых полос, оставаясь в центре -->
+            <helpers:AspectCard SourceImage="{Binding CurrentWallpaperImage}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border CornerRadius="18" ClipToBounds="True" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush_}" BorderThickness="1" SnapsToDevicePixels="False" UseLayoutRounding="False">
+                    <Grid>
+                        <!-- Изображение текущих обоев (заполняет скругленную карточку в точности по пропорциям без черных полос) -->
+                        <Image Source="{Binding CurrentWallpaperImage}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+
+                        <!-- Кнопка слева сверху: закрепить (Pin) выбранный экран от автоматической смены -->
+                        <Button Command="{Binding TogglePinCurrentTargetCommand}"
+                                ToolTip="Pin this display (pause automatic wallpaper rotation on it)"
+                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                Margin="12,12,0,0"
+                                Cursor="Hand">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource MenuButtonStyle}">
+                                    <Setter Property="Background" Value="{DynamicResource OverlayButtonBgBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource OverlayButtonBorderBrush}"/>
+                                    <Setter Property="BorderThickness" Value="1"/>
+                                    <Setter Property="Padding" Value="11,7"/>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CurrentWallpaperImage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsCurrentTargetPinned}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                            <Setter Property="BorderThickness" Value="1.5"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Viewbox Width="13" Height="13" Margin="0,0,6,0" VerticalAlignment="Center">
+                                    <Path Data="{StaticResource GeoPin}">
+                                        <Path.Style>
+                                            <Style TargetType="Path">
+                                                <Setter Property="Fill" Value="{DynamicResource OverlayButtonTextBrush}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding DataContext.IsCurrentTargetPinned, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                                        <Setter Property="Fill" Value="{DynamicResource AccentBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Path.Style>
+                                    </Path>
+                                </Viewbox>
+                                <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="Pin"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource OverlayButtonTextBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DataContext.IsCurrentTargetPinned, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                                    <Setter Property="Text" Value="Pinned"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Кнопка справа сверху: открыть страницу обоев на Wallhaven -->
+                        <Button Command="{Binding OpenCurrentOnWallhavenCommand}"
+                                ToolTip="Open wallpaper page on Wallhaven"
+                                HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Margin="0,12,12,0"
+                                Cursor="Hand">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource MenuButtonStyle}">
+                                    <Setter Property="Background" Value="{DynamicResource OverlayButtonBgBrush}"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource OverlayButtonBorderBrush}"/>
+                                    <Setter Property="BorderThickness" Value="1"/>
+                                    <Setter Property="Padding" Value="12,7"/>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CurrentWallpaperImage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="👤" FontSize="13" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource OverlayButtonTextBrush}"/>
+                                <TextBlock Text="Open on Wallhaven" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OverlayButtonTextBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Кнопка справа снизу: две расходящиеся стрелочки для полноэкранного просмотра в максимальном разрешении -->
+                        <Button Command="{Binding OpenCurrentFullPreviewCommand}"
+                                ToolTip="View in Full Resolution"
+                                Width="38" Height="38"
+                                HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                Margin="0,0,12,12">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PlayPauseBtnStyle}">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CurrentWallpaperImage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <Viewbox Width="16" Height="16">
+                                <Viewbox.RenderTransform>
+                                    <TranslateTransform X="2" Y="2"/>
+                                </Viewbox.RenderTransform>
+                                <Path Data="M3,3 L9,3 M3,3 L3,9 M3,3 L8.5,8.5 M21,21 L15,21 M21,21 L21,15 M21,21 L15.5,15.5"
+                                      Stroke="{DynamicResource TextBrush}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Viewbox>
+                        </Button>
+
+                        <!-- Индикатор отсутствия обоев / загрузки -->
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CurrentWallpaperImage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <Border Width="68" Height="68" CornerRadius="34" Background="{DynamicResource IconBoxBgBrush}" BorderBrush="{DynamicResource BorderBrush_}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,16">
+                                <Viewbox Width="28" Height="28">
+                                    <Path Data="{StaticResource GeoMonitor}" Fill="{DynamicResource SubtextBrush}"/>
+                                </Viewbox>
+                            </Border>
+                            <TextBlock Text="Press Play to start wallpaper rotation" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Wolpope downloads high quality wallpapers from Wallhaven" FontSize="12" Foreground="{DynamicResource SubtextBrush}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </helpers:AspectCard>
         </DockPanel>
     </Border>
 </UserControl>

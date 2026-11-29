@@ -2,52 +2,190 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:h="clr-namespace:Wolpope.Helpers"
-        xmlns:sys="clr-namespace:System;assembly=mscorlib"
-        xmlns:scm="clr-namespace:System.ComponentModel;assembly=WindowsBase"
         xmlns:views="clr-namespace:Wolpope.Views"
-        Title="Wolpope — Dashboard" Height="768" Width="1366"
+        Title="Wolpope - Wallpaper Manager" Height="780" Width="1380"
+        MinHeight="680" MinWidth="1050"
         WindowStartupLocation="CenterScreen"
-        Background="#FF11111B">
-
+        Icon="/Assets/logo.ico"
+        Background="{DynamicResource BgBrush}"
+        RenderOptions.EdgeMode="Unspecified"
+        RenderOptions.BitmapScalingMode="HighQuality"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="Grayscale"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" /> <!-- ЛЕВОЕ МЕНЮ -->
+            <ColumnDefinition Width="260" /> <!-- ЛЕВОЕ МЕНЮ (SIDEBAR) -->
             <ColumnDefinition Width="*" />   <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ -->
         </Grid.ColumnDefinitions>
 
-        <!-- ════════════ 1. ЛЕВОЕ МЕНЮ ════════════ -->
-        <Border Grid.Column="0" Background="{StaticResource SidebarBrush}" Padding="20">
-            <StackPanel>
-                <!-- Логотип приложения -->
-                <Border CornerRadius="16" ClipToBounds="True" Height="80" Margin="0,0,0,32">
-                    <Border.Background>
-                        <SolidColorBrush Color="{StaticResource CardColor}"/>
-                    </Border.Background>
-                    <Image Source="assets/logo.jpg" Stretch="Uniform" Margin="8"/>
-                </Border>
+        <!-- ════════════ 1. ЛЕВОЕ МЕНЮ (SIDEBAR) ════════════ -->
+        <Border Grid.Column="0" Background="{DynamicResource SidebarBrush}" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush_}" Padding="20,24" ClipToBounds="False">
+            <DockPanel ClipToBounds="False">
+                <!-- Логотип приложения (Вверху) -->
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,24">
+                    <Border CornerRadius="16" Height="76" Background="{DynamicResource CardBrush}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush_}" Padding="12,4">
+                        <TextBlock Text="Wolpope" 
+                                   FontFamily="Brush Script MT, Segoe Script, cursive" 
+                                   FontSize="38" 
+                                   FontWeight="Normal"
+                                   Foreground="{DynamicResource TextBrush}" 
+                                   HorizontalAlignment="Center" 
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                </StackPanel>
 
-                <!-- Навигация -->
-                <RadioButton Content="📊 Dashboard" Style="{StaticResource MenuRadioButtonStyle}" 
-                             IsChecked="{Binding CurrentView, Converter={StaticResource EqualityConverter}, ConverterParameter=Dashboard, Mode=TwoWay}"
-                             Command="{Binding NavigateCommand}" CommandParameter="Dashboard" Margin="0,8"/>
-                <RadioButton Content="❤️ Favorites" Style="{StaticResource MenuRadioButtonStyle}" 
-                             IsChecked="{Binding CurrentView, Converter={StaticResource EqualityConverter}, ConverterParameter=Favorites, Mode=TwoWay}"
-                             Command="{Binding NavigateCommand}" CommandParameter="Favorites" Margin="0,8"/>
-                <RadioButton Content="⚙ Settings" Style="{StaticResource MenuRadioButtonStyle}" 
-                             IsChecked="{Binding CurrentView, Converter={StaticResource EqualityConverter}, ConverterParameter=Settings, Mode=TwoWay}"
-                             Command="{Binding NavigateCommand}" CommandParameter="Settings"/>
+                <!-- Нижняя кнопка: Кэш обоев -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
+                    <Border Height="1" Background="{DynamicResource BorderBrush_}" Margin="4,0,4,16"/>
+                    <Button Style="{StaticResource MenuButtonStyle}" Command="{Binding OpenCacheFolderCommand}" ToolTip="Open local wallpaper cache folder">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Заготовка под картинку / иконку -->
+                            <Border CornerRadius="10" Width="32" Height="32" Background="{DynamicResource IconBoxBgBrush}" BorderBrush="{DynamicResource IconBoxBorderBrush}" BorderThickness="1" Margin="0,0,10,0">
+                                <Grid>
+                                    <Image x:Name="CacheCustomIcon" Stretch="Uniform" Margin="6" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <Viewbox Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Viewbox.RenderTransform>
+                                            <TranslateTransform X="-1" Y="-1"/>
+                                        </Viewbox.RenderTransform>
+                                        <Path Data="{StaticResource GeoFolder}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    </Viewbox>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="Wallpaper Cache" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
 
-                <Border Height="1" Background="{StaticResource BorderBrush_}" Margin="16,32,16,16"/>
-                <Button Style="{StaticResource MenuButtonStyle}" Content="📁 Wallpaper Cache" Command="{Binding OpenCacheFolderCommand}"/>
-            </StackPanel>
+                <!-- Navigation (Android-styled tab cards) -->
+                <StackPanel VerticalAlignment="Top" ClipToBounds="False">
+                    <RadioButton Style="{StaticResource MenuRadioButtonStyle}" 
+                                 IsChecked="{Binding CurrentView, Converter={StaticResource EqualityConverter}, ConverterParameter=Dashboard, Mode=TwoWay}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="Dashboard">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Icon / custom image container -->
+                            <Border CornerRadius="12" Width="40" Height="40" Background="{DynamicResource IconBoxBgBrush}" BorderBrush="{DynamicResource IconBoxBorderBrush}" BorderThickness="1" Margin="0,0,14,0">
+                                <Grid>
+                                    <Image x:Name="DashboardCustomIcon" Stretch="Uniform" Margin="7" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <Viewbox Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Viewbox.RenderTransform>
+                                            <TranslateTransform X="-1" Y="-1"/>
+                                        </Viewbox.RenderTransform>
+                                        <Path Data="{StaticResource GeoDashboard}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                                    </Viewbox>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="Dashboard" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton Style="{StaticResource MenuRadioButtonStyle}" 
+                                 IsChecked="{Binding CurrentView, Converter={StaticResource EqualityConverter}, ConverterParameter=Favorites, Mode=TwoWay}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="Favorites">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Icon / custom image container -->
+                            <Border CornerRadius="12" Width="40" Height="40" Background="{DynamicResource IconBoxBgBrush}" BorderBrush="{DynamicResource IconBoxBorderBrush}" BorderThickness="1" Margin="0,0,14,0">
+                                <Grid>
+                                    <Image x:Name="FavoritesCustomIcon" Stretch="Uniform" Margin="7" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <Viewbox Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Viewbox.RenderTransform>
+                                            <TranslateTransform X="-1" Y="-1"/>
+                                        </Viewbox.RenderTransform>
+                                        <Path Data="{StaticResource GeoHeart}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                                    </Viewbox>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="Favorites" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+
+                    <RadioButton Style="{StaticResource MenuRadioButtonStyle}" 
+                                 IsChecked="{Binding CurrentView, Converter={StaticResource EqualityConverter}, ConverterParameter=Settings, Mode=TwoWay}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="Settings">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- Icon / custom image container -->
+                            <Border CornerRadius="12" Width="40" Height="40" Background="{DynamicResource IconBoxBgBrush}" BorderBrush="{DynamicResource IconBoxBorderBrush}" BorderThickness="1" Margin="0,0,14,0">
+                                <Grid>
+                                    <Image x:Name="SettingsCustomIcon" Stretch="Uniform" Margin="7" Visibility="Collapsed" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <Viewbox Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Viewbox.RenderTransform>
+                                            <TranslateTransform X="-1" Y="-1"/>
+                                        </Viewbox.RenderTransform>
+                                        <Path Data="{StaticResource GeoSettings}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                                    </Viewbox>
+                                </Grid>
+                            </Border>
+                            <TextBlock Text="Settings" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
         </Border>
 
-        <!-- ════════════ 2. ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ ════════════ -->
-        <Grid Grid.Column="1">
+        <!-- ════════════ 2. MAIN WORKSPACE ════════════ -->
+        <Grid Grid.Column="1" Background="{DynamicResource SurfaceBrush}">
             <views:DashboardView Visibility="{Binding CurrentView, Converter={StaticResource EqualityToVisibilityConverter}, ConverterParameter=Dashboard}" />
             <views:FavoritesView Visibility="{Binding CurrentView, Converter={StaticResource EqualityToVisibilityConverter}, ConverterParameter=Favorites}" />
             <views:SettingsView Visibility="{Binding CurrentView, Converter={StaticResource EqualityToVisibilityConverter}, ConverterParameter=Settings}" />
+
+            <!-- Встроенный компактный браузер Wallhaven (открывается по небольшой кнопке, не мозолит глаза) -->
+            <views:WallhavenBrowserView Panel.ZIndex="500"
+                                        Visibility="{Binding IsWallhavenBrowserOpen, Converter={StaticResource BoolToVis}}" />
+        </Grid>
+
+        <!-- ════════════ 3. ПОЛНОЭКРАННЫЙ ПРОСМОТР КАРТИНКИ (LIGHTBOX С ЗУМОМ 300%) ════════════ -->
+        <Grid x:Name="FullWindowPreviewOverlay"
+              Grid.Column="0" Grid.ColumnSpan="2"
+              Panel.ZIndex="9999"
+              Visibility="{Binding IsFullWindowPreviewOpen, Converter={StaticResource BoolToVis}}"
+              Background="#F8050508"
+              Focusable="True"
+              ClipToBounds="True"
+              MouseRightButtonUp="OnPreviewRightClick"
+              MouseWheel="OnPreviewMouseWheel"
+              MouseLeftButtonDown="OnPreviewLeftButtonDown"
+              MouseLeftButtonUp="OnPreviewLeftButtonUp"
+              MouseMove="OnPreviewMouseMove">
+
+            <!-- Контейнер масштабируемого изображения (зум до 300% и панорамирование) -->
+            <Grid x:Name="PreviewImageContainer" ClipToBounds="True" Background="Transparent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <Image x:Name="FullPreviewImg"
+                       Source="{Binding FullWindowPreviewImage}"
+                       Stretch="Uniform"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       RenderTransformOrigin="0.5,0.5"
+                       RenderOptions.BitmapScalingMode="HighQuality">
+                    <Image.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="PreviewScaleTransform" ScaleX="1.0" ScaleY="1.0"/>
+                            <TranslateTransform x:Name="PreviewTranslateTransform" X="0" Y="0"/>
+                        </TransformGroup>
+                    </Image.RenderTransform>
+                </Image>
+            </Grid>
+
+            <!-- UI оверлей (исчезает и появляется при клике ЛКМ) -->
+            <Grid x:Name="PreviewUiOverlay" IsHitTestVisible="False"
+                  Visibility="{Binding IsPreviewInfoVisible, Converter={StaticResource BoolToVis}}">
+
+                <!-- Нижняя плашка с подсказкой на английском: ПКМ для закрытия, ЛКМ переключить подсказку -->
+                <Border HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                        Margin="0,0,0,28"
+                        Background="{DynamicResource IconBoxBgBrush}"
+                        BorderBrush="{DynamicResource BorderBrush_}"
+                        BorderThickness="1"
+                        CornerRadius="14"
+                        Padding="18,10"
+                        IsHitTestVisible="True">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Right-click to close" Foreground="{DynamicResource TextBrush}" FontSize="13" FontWeight="SemiBold"/>
+                        <TextBlock Text=" - Left-click to toggle hint" Foreground="{DynamicResource SubtextBrush}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

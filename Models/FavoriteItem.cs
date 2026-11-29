@@ -1,12 +1,29 @@
+using System.ComponentModel;
+using System.IO;
 using System.Windows.Media.Imaging;
+using Wolpope.Services.Storage;
 
 namespace Wolpope.Models
 {
-    public class FavoriteItem : System.ComponentModel.INotifyPropertyChanged
+    public class FavoriteItem : INotifyPropertyChanged
     {
         public string FilePath { get; set; } = "";
-        
-        public BitmapImage? Thumbnail { get; set; }
+        public string FileName => Path.GetFileName(FilePath);
+        public bool IsWallhaven => !string.IsNullOrEmpty(DislikedService.ExtractWallhavenId(FilePath));
+
+        private BitmapImage? _thumbnail;
+        public BitmapImage? Thumbnail
+        {
+            get => _thumbnail;
+            set
+            {
+                if (!ReferenceEquals(_thumbnail, value))
+                {
+                    _thumbnail = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumbnail)));
+                }
+            }
+        }
 
         private bool _isSelected;
         public bool IsSelected
@@ -14,11 +31,16 @@ namespace Wolpope.Models
             get => _isSelected;
             set
             {
-                _isSelected = value;
-                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(IsSelected)));
+                if (_isSelected != value)
+                {
+                    _isSelected = value;
+                    PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+                }
             }
         }
 
-        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+        public bool IsThumbnailRequested { get; set; }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }

@@ -9,12 +9,14 @@ namespace Wolpope.Helpers
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            return value?.ToString() == parameter?.ToString();
+            if (value == null || parameter == null)
+                return value == parameter;
+            return string.Equals(value.ToString(), parameter.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is bool b && b)
+            if (value is bool b && b && parameter != null)
                 return parameter.ToString()!;
             return Binding.DoNothing;
         }
@@ -24,7 +26,11 @@ namespace Wolpope.Helpers
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            return value?.ToString() == parameter?.ToString() ? Visibility.Visible : Visibility.Collapsed;
+            if (value == null || parameter == null)
+                return value == parameter ? Visibility.Visible : Visibility.Collapsed;
+            return string.Equals(value.ToString(), parameter.ToString(), StringComparison.OrdinalIgnoreCase) 
+                ? Visibility.Visible 
+                : Visibility.Collapsed;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

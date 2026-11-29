@@ -1,160 +1,303 @@
 using System;
 using System.ComponentModel;
-using System.Drawing;
-using System.IO;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Data;
-using System.Windows.Forms;
-using System.Windows.Interop;
+using Wolpope.Services.Diagnostics;
+using Wolpope.Services.SystemIntegration;
+using Wolpope.UI.Helpers;
+using Wolpope.UI.Tray;
 using Wolpope.ViewModels;
 
 namespace Wolpope
 {
+    /// <summary>
+    /// Главное окно приложения Wolpope.
+    /// </summary>
     public partial class MainWindow : Window
     {
-        private NotifyIcon?      _trayIcon;
-        private ToolStripMenuItem? _startStopMenuItem;
         private readonly MainViewModel _vm;
+        private TrayIconManager? _trayManager;
         private bool _isExiting;
-
-        // ── DWM API для тёмного заголовка ──
-        [DllImport("dwmapi.dll", PreserveSig = true)]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
-
-        private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
 
         public MainWindow()
         {
+            AppLogger.Info("MainWindow: Calling InitializeComponent...");
             InitializeComponent();
+            AppLogger.Info("MainWindow: InitializeComponent completed.");
+
+            AppLogger.Info("MainWindow: Instantiating MainViewModel...");
             _vm = new MainViewModel();
             DataContext = _vm;
+            AppLogger.Info("MainWindow: MainViewModel instantiated and set as DataContext.");
 
+            AppLogger.Info("MainWindow: Setting up tag grouping...");
             SetupTagGrouping();
-            InitializeTrayIcon();
+            AppLogger.Info("MainWindow: Setting up Tray icon...");
+            InitializeTray();
+
+            StateChanged += (_, _) =>
+            {
+                if (WindowState == WindowState.Minimized)
+                {
+                    _vm.ReleasePreviewMemory();
+                }
+                else
+                {
+                    _ = _vm.PreloadAllPreviewImagesAsync();
+                }
+            };
+
+            IsVisibleChanged += (_, _) =>
+            {
+                if (!IsVisible)
+                {
+                    _vm.ReleasePreviewMemory();
+                }
+                else if (WindowState != WindowState.Minimized)
+                {
+                    _ = _vm.PreloadAllPreviewImagesAsync();
+                }
+            };
 
             SourceInitialized += (_, _) =>
             {
-                var hwnd = new WindowInteropHelper(this).Handle;
-                int value = 1;
-                DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref value, sizeof(int));
+                try
+                {
+                    DwmHelper.SetImmersiveDarkMode(this, Wolpope.Services.Theme.ThemeManager.IsCurrentDark);
+                    AppLogger.Info($"MainWindow: DWM titlebar mode set (isDark={Wolpope.Services.Theme.ThemeManager.IsCurrentDark}).");
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.Warn($"DWM dark mode failed: {ex.Message}");
+                }
             };
         }
 
         // ═══════════════════════════════════════════════════════════════
-        //  TAG GROUPING — CollectionViewSource для аккордеона по Category
+        //  ГРУППИРОВКА ТЕГОВ (CollectionViewSource)
         // ═══════════════════════════════════════════════════════════════
 
         private void SetupTagGrouping()
         {
-            // Shared tags grouping is handled via inline XAML binding
-            // For per-monitor tags, grouping is set up per-monitor in the template
-            // We just need to ensure the view has grouping applied
-
-            // Apply grouping to SharedTags collection
-            var sharedView = CollectionViewSource.GetDefaultView(_vm.SharedTags);
-            sharedView.GroupDescriptions.Add(new PropertyGroupDescription("Category"));
-
-            // Apply grouping to LockScreenTags collection
-            var lockView = CollectionViewSource.GetDefaultView(_vm.LockScreenTags);
-            lockView.GroupDescriptions.Add(new PropertyGroupDescription("Category"));
-
-            // Apply grouping to each monitor's tags
-            foreach (var mon in _vm.Monitors)
-            {
-                var monView = CollectionViewSource.GetDefaultView(mon.Tags);
-                monView.GroupDescriptions.Add(new PropertyGroupDescription("Category"));
-            }
-        }
-
-
-        // ═══════════════════════════════════════════════════════════════
-        //  SYSTEM TRAY
-        // ═══════════════════════════════════════════════════════════════
-
-        private void InitializeTrayIcon()
-        {
-            Icon trayIcon;
             try
             {
-                var asm = System.Reflection.Assembly.GetExecutingAssembly();
-                var stream = asm.GetManifestResourceStream("Wolpope.Assets.logo.ico");
-                trayIcon = stream != null ? new Icon(stream) : SystemIcons.Application;
-            }
-            catch
-            {
-                trayIcon = SystemIcons.Application;
-            }
-
-            _trayIcon = new NotifyIcon
-            {
-                Icon = trayIcon,
-                Visible = true,
-                Text = "Wolpope — Smart Wallpaper Shuffle"
-            };
-
-            _trayIcon.DoubleClick += (_, _) => ShowWindow();
-
-            _startStopMenuItem = new ToolStripMenuItem(_vm.IsRunning ? "⏸ Stop" : "▶ Start"); // Initialize with correct text
-            _startStopMenuItem.Click += OnToggleClick; // Re-using existing handler
-
-            var showItem = new ToolStripMenuItem("📋 Show"); // Changed text
-            showItem.Click += (_, _) => ShowWindow();
-
-            var exitItem = new ToolStripMenuItem("❌ Exit"); // Changed text
-            exitItem.Click += (_, _) =>
-            {
-                _isExiting = true;
-                _vm.SaveSettings();
-                
-                if (_trayIcon != null)
+                var sharedView = CollectionViewSource.GetDefaultView(_vm.SharedTags);
+                if (sharedView != null && sharedView.GroupDescriptions.Count == 0)
                 {
-                    _trayIcon.Visible = false;
-                    _trayIcon.Dispose();
+                    sharedView.GroupDescriptions.Add(new PropertyGroupDescription("Category"));
                 }
-                
-                System.Windows.Application.Current.Shutdown();
-            };
 
-            var menu = new ContextMenuStrip();
-            menu.Items.Add(showItem);
-            menu.Items.Add(_startStopMenuItem); // Changed variable name
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(exitItem);
+                var lockView = CollectionViewSource.GetDefaultView(_vm.LockScreenTags);
+                if (lockView != null && lockView.GroupDescriptions.Count == 0)
+                {
+                    lockView.GroupDescriptions.Add(new PropertyGroupDescription("Category"));
+                }
 
-            menu.BackColor = System.Drawing.Color.FromArgb(30, 30, 46);
-            menu.ForeColor = System.Drawing.Color.FromArgb(205, 214, 244);
-            menu.Renderer = new DarkToolStripRenderer();
-
-            _trayIcon.ContextMenuStrip = menu;
-
-            _vm.PropertyChanged += (_, e) =>
+                foreach (var mon in _vm.Monitors)
+                {
+                    var monView = CollectionViewSource.GetDefaultView(mon.Tags);
+                    if (monView != null && monView.GroupDescriptions.Count == 0)
+                    {
+                        monView.GroupDescriptions.Add(new PropertyGroupDescription("Category"));
+                    }
+                }
+                AppLogger.Info("Tag grouping initialized successfully.");
+            }
+            catch (Exception ex)
             {
-                if (e.PropertyName == nameof(MainViewModel.IsRunning) && _startStopMenuItem != null) // Changed variable name
-                    _startStopMenuItem.Text = _vm.IsRunning ? "⏸ Stop" : "▶ Start"; // Changed text
-            };
+                AppLogger.Error("Error in SetupTagGrouping", ex);
+            }
         }
 
-        private void OnToggleClick(object? sender, EventArgs e)
+        // ═══════════════════════════════════════════════════════════════
+        //  СИСТЕМНЫЙ ТРЕЙ
+        // ═══════════════════════════════════════════════════════════════
+
+        private void InitializeTray()
         {
-            if (_vm.IsRunning)
-                _vm.StopCommand.Execute(null);
-            else
-                _vm.StartCommand.Execute(null);
+            try
+            {
+                _trayManager = new TrayIconManager(
+                    _vm,
+                    showWindowAction: ShowWindow,
+                    exitAction: ExitApplication
+                );
+                AppLogger.Info("Tray manager initialized successfully.");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("Failed to initialize Tray Manager", ex);
+            }
         }
 
         private void ShowWindow()
         {
+            AppLogger.Info("Showing window from tray / action");
             Show();
             WindowState = WindowState.Normal;
             Activate();
         }
 
+        private void ExitApplication()
+        {
+            AppLogger.Info("ExitApplication called");
+            _isExiting = true;
+            _vm.SaveSettings();
+            _vm.Dispose();
+            _trayManager?.Dispose();
+            System.Windows.Application.Current.Shutdown();
+        }
+
         // ═══════════════════════════════════════════════════════════════
-        //  Minimize to tray instead of closing + save settings
+        //  СВОРАЧИВАНИЕ В ТРЕЙ ПРИ ЗАКРЫТИИ
         // ═══════════════════════════════════════════════════════════════
 
-        protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+        // ═══════════════════════════════════════════════════════════════
+        //  ПОЛНОЭКРАННЫЙ ПРОСМОТР: ЗУМ 20% КОЛЁСИКОМ, 200% 2X КЛИК В КУРСОР, ПКМ И ЛКМ
+        // ═══════════════════════════════════════════════════════════════
+
+        private Point _dragStartPoint;
+        private Point _dragStartTranslate;
+        private bool _isDraggingImage;
+        private Point _mouseDownPos;
+
+        private void OnPreviewRightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            // ПКМ немедленно закрывает полноэкранный просмотр
+            _vm.CloseFullWindowPreviewCommand.Execute(null);
+            ResetPreviewTransform();
+            e.Handled = true;
+        }
+
+        private void ZoomToPoint(Point mousePos, double targetScale)
+        {
+            double s1 = PreviewScaleTransform.ScaleX;
+            double s2 = Math.Clamp(targetScale, 1.0, 3.0);
+
+            if (s2 <= 1.02)
+            {
+                ResetPreviewTransform();
+                return;
+            }
+
+            double cx = PreviewImageContainer.ActualWidth > 0 ? PreviewImageContainer.ActualWidth / 2.0 : ActualWidth / 2.0;
+            double cy = PreviewImageContainer.ActualHeight > 0 ? PreviewImageContainer.ActualHeight / 2.0 : ActualHeight / 2.0;
+
+            double deltaX = mousePos.X - cx;
+            double deltaY = mousePos.Y - cy;
+
+            double tx1 = PreviewTranslateTransform.X;
+            double ty1 = PreviewTranslateTransform.Y;
+
+            double tx2 = deltaX - (deltaX - tx1) * (s2 / s1);
+            double ty2 = deltaY - (deltaY - ty1) * (s2 / s1);
+
+            PreviewScaleTransform.ScaleX = s2;
+            PreviewScaleTransform.ScaleY = s2;
+            PreviewTranslateTransform.X = tx2;
+            PreviewTranslateTransform.Y = ty2;
+        }
+
+        private void OnPreviewLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            _mouseDownPos = e.GetPosition(PreviewImageContainer);
+
+            if (e.ClickCount >= 2)
+            {
+                // Двойной клик: переключение между 100% и 200% с фокусом в точку курсора
+                if (PreviewScaleTransform.ScaleX > 1.05)
+                {
+                    ResetPreviewTransform();
+                }
+                else
+                {
+                    ZoomToPoint(_mouseDownPos, 2.0); // 200% зум в точку курсора
+                }
+                e.Handled = true;
+                return;
+            }
+
+            if (PreviewScaleTransform.ScaleX > 1.05)
+            {
+                _isDraggingImage = true;
+                _dragStartPoint = e.GetPosition(PreviewImageContainer);
+                _dragStartTranslate = new Point(PreviewTranslateTransform.X, PreviewTranslateTransform.Y);
+                FullWindowPreviewOverlay.CaptureMouse();
+            }
+        }
+
+        private void OnPreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+        {
+            if (_isDraggingImage && e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
+            {
+                var cur = e.GetPosition(PreviewImageContainer);
+                double dx = cur.X - _dragStartPoint.X;
+                double dy = cur.Y - _dragStartPoint.Y;
+
+                PreviewTranslateTransform.X = _dragStartTranslate.X + dx;
+                PreviewTranslateTransform.Y = _dragStartTranslate.Y + dy;
+            }
+        }
+
+        private void OnPreviewLeftButtonUp(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            if (_isDraggingImage)
+            {
+                _isDraggingImage = false;
+                FullWindowPreviewOverlay.ReleaseMouseCapture();
+            }
+
+            // Одиночный клик (смещение мыши менее 4 пикселей) скрывает/показывает подсказку
+            var upPos = e.GetPosition(PreviewImageContainer);
+            double dist = Math.Sqrt(Math.Pow(upPos.X - _mouseDownPos.X, 2) + Math.Pow(upPos.Y - _mouseDownPos.Y, 2));
+            if (dist < 4.0 && e.ClickCount < 2)
+            {
+                _vm.IsPreviewInfoVisible = !_vm.IsPreviewInfoVisible;
+            }
+        }
+
+        private void OnPreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+        {
+            var mousePos = e.GetPosition(PreviewImageContainer);
+            double cur = PreviewScaleTransform.ScaleX;
+            double next = (e.Delta > 0) ? cur + 0.20 : cur - 0.20; // шаг по 20%
+            next = Math.Round(next, 2);
+
+            ZoomToPoint(mousePos, next);
+            e.Handled = true;
+        }
+
+        private void ResetPreviewTransform()
+        {
+            PreviewScaleTransform.ScaleX = 1.0;
+            PreviewScaleTransform.ScaleY = 1.0;
+            PreviewTranslateTransform.X = 0;
+            PreviewTranslateTransform.Y = 0;
+            _isDraggingImage = false;
+        }
+
+        protected override void OnKeyDown(System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == System.Windows.Input.Key.Escape)
+            {
+                if (_vm.IsFullWindowPreviewOpen)
+                {
+                    _vm.CloseFullWindowPreviewCommand.Execute(null);
+                    ResetPreviewTransform();
+                    e.Handled = true;
+                    return;
+                }
+                if (_vm.IsWallhavenBrowserOpen)
+                {
+                    _vm.CloseWallhavenBrowserCommand.Execute(null);
+                    e.Handled = true;
+                    return;
+                }
+            }
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnClosing(CancelEventArgs e)
         {
             if (_isExiting)
             {
@@ -162,70 +305,28 @@ namespace Wolpope
                 return;
             }
 
+            // Если открыт полноэкранный просмотр, закрываем только его, не сворачивая окно в трей
+            if (_vm.IsFullWindowPreviewOpen)
+            {
+                e.Cancel = true;
+                _vm.CloseFullWindowPreviewCommand.Execute(null);
+                ResetPreviewTransform();
+                return;
+            }
+
+            AppLogger.Info("Window close requested -> hiding to tray");
             _vm.SaveSettings();
             e.Cancel = true;
             Hide();
+            _vm.ReleasePreviewMemory();
             base.OnClosing(e);
         }
 
         protected override void OnClosed(EventArgs e)
         {
-            if (_trayIcon != null)
-            {
-                _trayIcon.Visible = false; // Kept this line as it was in the original, the diff removed it but it's good practice.
-                _trayIcon.Dispose();
-            }
+            _vm.Dispose();
+            _trayManager?.Dispose();
             base.OnClosed(e);
         }
-    // ═══════════════════════════════════════════════════════════════
-    //  Тёмный рендерер для ContextMenuStrip
-    // ═══════════════════════════════════════════════════════════════
-
-    internal class DarkToolStripRenderer : ToolStripProfessionalRenderer
-    {
-        public DarkToolStripRenderer() : base(new DarkColorTable()) { }
-
-        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
-        {
-            e.TextColor = System.Drawing.Color.FromArgb(205, 214, 244);
-            base.OnRenderItemText(e);
-        }
-
-        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
-        {
-            if (e.Item.Selected)
-            {
-                using var brush = new SolidBrush(System.Drawing.Color.FromArgb(49, 50, 68));
-                e.Graphics.FillRectangle(brush, new Rectangle(System.Drawing.Point.Empty, e.Item.Size));
-            }
-            else
-            {
-                base.OnRenderMenuItemBackground(e);
-            }
-        }
-    }
-
-    internal class DarkColorTable : ProfessionalColorTable
-    {
-        private static readonly System.Drawing.Color _bg     = System.Drawing.Color.FromArgb(30, 30, 46);
-        private static readonly System.Drawing.Color _sel    = System.Drawing.Color.FromArgb(49, 50, 68);
-        private static readonly System.Drawing.Color _border = System.Drawing.Color.FromArgb(69, 71, 90);
-
-        public override System.Drawing.Color MenuBorder                    => _border;
-        public override System.Drawing.Color MenuItemBorder                => _sel;
-        public override System.Drawing.Color MenuItemSelected              => _sel;
-        public override System.Drawing.Color MenuStripGradientBegin        => _bg;
-        public override System.Drawing.Color MenuStripGradientEnd          => _bg;
-        public override System.Drawing.Color MenuItemSelectedGradientBegin => _sel;
-        public override System.Drawing.Color MenuItemSelectedGradientEnd   => _sel;
-        public override System.Drawing.Color MenuItemPressedGradientBegin  => _sel;
-        public override System.Drawing.Color MenuItemPressedGradientEnd    => _sel;
-        public override System.Drawing.Color ImageMarginGradientBegin      => _bg;
-        public override System.Drawing.Color ImageMarginGradientMiddle     => _bg;
-        public override System.Drawing.Color ImageMarginGradientEnd        => _bg;
-        public override System.Drawing.Color ToolStripDropDownBackground   => _bg;
-        public override System.Drawing.Color SeparatorDark                 => _border;
-        public override System.Drawing.Color SeparatorLight                => _bg;
-    }
     }
 }
